@@ -56,7 +56,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
                 addInstructions(
                     insertIndex,
                     """
-                        invoke-static { v$context }, $EXTENSION_CLASS->hasCastControllerService(Landroid/content/Context;)Z
+                        invoke-static { v$context }, $CAST_FIXES_EXTENSION_CLASS->initializeCastSdk(Landroid/content/Context;)Z
                         move-result t0
                         if-nez t0, :initialize_cast
                         return-void

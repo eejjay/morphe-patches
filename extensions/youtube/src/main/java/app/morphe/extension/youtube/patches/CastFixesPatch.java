@@ -8,6 +8,7 @@
 
 package app.morphe.extension.youtube.patches;
 
+import android.content.Context;
 import android.media.MediaRoute2Info;
 import android.os.Build;
 
@@ -17,6 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
+import app.morphe.extension.youtube.settings.Settings;
 
 /**
  * Fixes for casting through a GmsCore with Cast support.
@@ -28,6 +31,25 @@ public final class CastFixesPatch {
      * MediaRouter2 route ids start with the provider component.
      */
     private static final String PLAY_SERVICES_ROUTE_ID_PREFIX = "com.google.android.gms/";
+
+    /**
+     * Injection point, replaces {@link GmsCoreSupportPatch#hasCastControllerService(Context)}.
+     * <p>
+     * Skips initializing the Cast SDK when GmsCore has no Cast controller service, or when only
+     * the Cast devices without ads should be listed. Without the Cast SDK the regular Cast devices
+     * are not listed; the "(no ads)" devices do not use it.
+     */
+    public static boolean initializeCastSdk(Context context) {
+        try {
+            if (Settings.CAST_AD_FREE_CAST_MENU.get() && Settings.CAST_AD_FREE_ONLY.get()) {
+                Logger.printDebug(() -> "Skipping Cast SDK initialization: only Cast devices without ads");
+                return false;
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "initializeCastSdk failure", ex);
+        }
+        return GmsCoreSupportPatch.hasCastControllerService(context);
+    }
 
     /**
      * Injection point.
