@@ -85,3 +85,22 @@ internal object InitializeCastSdkClientFingerprint : Fingerprint(
         )
     )
 )
+
+/**
+ * androidx MediaRoute2Provider.refreshRoutes(). MediaRouter2.getRoutes() is called through an
+ * R8 API outline that takes the router. Same as the YouTube Music fingerprint.
+ */
+internal object MediaRoute2ProviderRefreshRoutesFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    strings = listOf("androidx.mediarouter.media.KEY_ORIGINAL_ROUTE_ID"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "Landroid/media/MediaRouter2;"),
+        methodCall(
+            parameters = listOf("Landroid/media/MediaRouter2;"),
+            returnType = "Ljava/util/List;",
+            location = MatchAfterImmediately()
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+    )
+)

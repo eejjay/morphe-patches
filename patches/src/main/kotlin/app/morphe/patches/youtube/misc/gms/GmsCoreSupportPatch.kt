@@ -33,6 +33,8 @@ import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.shared.YouTubeActivityOnCreateFingerprint
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
+private const val CAST_FIXES_EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/CastFixesPatch;"
+
 @Suppress("unused")
 val gmsCoreSupportPatch = gmsCoreSupportPatch(
     fromPackageName = YOUTUBE_PACKAGE_NAME,
@@ -60,6 +62,24 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
                         return-void
                         :initialize_cast
                         nop
+                    """
+                )
+            }
+        }
+
+        // On a device that also has the real Play services, its MediaRouter2 provider lists every
+        // Cast device a second time. Those routes are filtered out of the app's media router.
+        // Skipped (not fatal) if the androidx MediaRouter code is not found in this app version.
+        MediaRoute2ProviderRefreshRoutesFingerprint.let {
+            it.methodOrNull?.apply {
+                val index = it.instructionMatches.last().index
+                val register = getInstruction<OneRegisterInstruction>(index).registerA
+
+                addInstructions(
+                    index + 1,
+                    """
+                        invoke-static { v$register }, $CAST_FIXES_EXTENSION_CLASS->filterRoutes(Ljava/util/List;)Ljava/util/List;
+                        move-result-object v$register
                     """
                 )
             }
