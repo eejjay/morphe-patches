@@ -1,0 +1,65 @@
+name: Fork test release
+
+# Builds a branch of this fork and publishes it as the "test" release, with a
+# patches-bundle.json that Morphe Manager can use as a patch source URL.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to build
+        default: fix/youtube-hide-play-services-cast-routes
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  release:
+    if: github.repository == 'eejjay/morphe-patches'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Build Android bundle
+        run: |
+          chmod +x gradlew
+          ./gradlew :patches:buildAndroid -PpatchesName="Morphe Patches (eejjay test)" --no-daemon
+
+      - name: Write patches-bundle.json
+        run: |
+          MPP=$(ls patches/build/libs/*.mpp | head -n1)
+          NAME=$(basename "$MPP")
+          VERSION="${NAME#patches-}"; VERSION="${VERSION%.mpp}-ej.${GITHUB_RUN_NUMBER}"
+          jq -n \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/test/${NAME}" \
+            --arg version "$VERSION" \
+            --arg created "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+            --arg desc "Test build of ${{ inputs.ref }} ($(git rev-parse --short HEAD))" \
+            '{created_at: $created, description: $desc, download_url: $url,
+              signature_download_url: "", version: $version, public_key: ""}' > patches-bundle.json
+          cat patches-bundle.json
+          echo "MPP=$MPP" >> "$GITHUB_ENV"
+
+      - name: Publish test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test --cleanup-tag -y -R "$GITHUB_REPOSITORY" || true
+          gh release create test "$MPP" patches-bundle.json -R "$GITHUB_REPOSITORY" \
+            --target "$(git rev-parse HEAD)" --prerelease \
+            --title "Test build: ${{ inputs.ref }}" \
+            --notes "Patch source URL for Morphe Manager: https://github.com/${GITHUB_REPOSITORY}/releases/download/test/patches-bundle.json"
