@@ -1,7 +1,9 @@
 name: Fork test release
 
-# Builds a branch of this fork and publishes it as the "test" release, with a
-# patches-bundle.json that Morphe Manager can use as a patch source URL.
+# Builds a branch of this fork and publishes it as the "test" release. Its
+# patches-bundle.json is also pushed to the "test-source" branch, so Morphe Manager can
+# use https://github.com/eejjay/morphe-patches/tree/test-source as a patch source.
+# The bundle is not signed, so the json has no public_key (an empty key fails the check).
 
 on:
   workflow_dispatch:
@@ -50,7 +52,7 @@ jobs:
             --arg created "$(date -u +%Y-%m-%dT%H:%M:%S)" \
             --arg desc "Test build of ${{ inputs.ref }} ($(git rev-parse --short HEAD))" \
             '{created_at: $created, description: $desc, download_url: $url,
-              signature_download_url: "", version: $version, public_key: ""}' > patches-bundle.json
+              version: $version}' > patches-bundle.json
           cat patches-bundle.json
           echo "MPP=$MPP" >> "$GITHUB_ENV"
 
@@ -62,4 +64,15 @@ jobs:
           gh release create test "$MPP" patches-bundle.json -R "$GITHUB_REPOSITORY" \
             --target "$(git rev-parse HEAD)" --prerelease \
             --title "Test build: ${{ inputs.ref }}" \
-            --notes "Patch source URL for Morphe Manager: https://github.com/${GITHUB_REPOSITORY}/releases/download/test/patches-bundle.json"
+            --notes "Patch source URL for Morphe Manager: https://github.com/${GITHUB_REPOSITORY}/tree/test-source"
+
+      - name: Push patches-bundle.json to test-source branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir /tmp/src && cp patches-bundle.json /tmp/src/ && cd /tmp/src
+          git init -q -b test-source
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json && git commit -q -m "Test patch source"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" test-source
