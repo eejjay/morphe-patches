@@ -101,7 +101,6 @@ val castingPatch = patch(
                     add(SwitchPreference("morphe_restore_old_cast_behavior", summary = true))
                     if (castWithoutAds) {
                         add(SwitchPreference("morphe_cast_ad_free_cast_menu", summary = true))
-                        add(SwitchPreference("morphe_cast_ad_free_only", summary = true))
                         add(ListPreference("morphe_cast_ad_free_quality", tag = EXPLAINED_LIST_PREFERENCE))
                         add(ListPreference("morphe_cast_ad_free_codecs", tag = EXPLAINED_LIST_PREFERENCE))
                     }

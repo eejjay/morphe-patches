@@ -61,8 +61,6 @@ Second \"item\" text"</string>
     <string name="morphe_cast_screen_summary">Keep the Cast session connected and cast without ads</string>
     <string name="morphe_cast_ad_free_cast_menu_title">Show Cast devices without ads in the Cast menu</string>
     <string name="morphe_cast_ad_free_cast_menu_summary">Lists the Cast devices of this network a second time in the Cast menu, as \"(no ads)\". Choosing one plays the video without ads, through this phone</string>
-    <string name="morphe_cast_ad_free_only_title">Only show Cast devices without ads</string>
-    <string name="morphe_cast_ad_free_only_summary">Hides the regular Cast devices, so only the \"(no ads)\" Cast devices and the TVs with the YouTube app are listed in the Cast menu</string>
     <string name="morphe_cast_ad_free_casting">Casting to %s</string>
     <string name="morphe_cast_ad_free_codecs_title">Video codecs</string>
     <string name="morphe_cast_ad_free_codecs_summary">Newer codecs give better quality and higher resolutions, but older Cast devices may not play them</string>
